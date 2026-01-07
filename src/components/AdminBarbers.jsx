@@ -19,8 +19,7 @@ export function AdminBarbers() {
     phoneNumber: '',
     age: 30,
     imageUrl: '',
-    description: '',
-    rating: 4.5
+    description: ''
   });
 
   // Fetch barbers from API
@@ -58,7 +57,26 @@ export function AdminBarbers() {
       console.log('Extracted Barbers List:', barbersList);
       console.log('Barbers Count:', barbersList.length);
       
-      setBarbers(barbersList);
+      // Log first barber to see field names
+      if (barbersList.length > 0) {
+        console.log('First Barber Object:', barbersList[0]);
+        console.log('First Barber Keys:', Object.keys(barbersList[0]));
+        console.log('First Barber phoneNumber:', barbersList[0].phoneNumber, 'PhoneNumber:', barbersList[0].PhoneNumber);
+        console.log('First Barber age:', barbersList[0].age, 'Age:', barbersList[0].Age);
+        console.log('First Barber description:', barbersList[0].description, 'Description:', barbersList[0].Description);
+        console.log('First Barber rating:', barbersList[0].rating, 'Rating:', barbersList[0].Rating);
+      }
+      
+      // Normalize field names to handle different case variations
+      const normalizedBarbers = barbersList.map(barber => ({
+        ...barber,
+        phoneNumber: barber.phoneNumber || barber.PhoneNumber || barber.phone || barber.Phone || null,
+        age: barber.age !== undefined ? barber.age : (barber.Age !== undefined ? barber.Age : null),
+        description: barber.description || barber.Description || barber.desc || barber.Desc || null,
+        rating: barber.rating !== undefined ? barber.rating : (barber.Rating !== undefined ? barber.Rating : null)
+      }));
+      
+      setBarbers(normalizedBarbers);
     } catch (err) {
       console.error('Error fetching barbers:', err);
       console.error('Error fetching barbers:', err.message || 'Failed to load barbers. Please try again.', err);
@@ -81,8 +99,7 @@ export function AdminBarbers() {
       phoneNumber: '',
       age: 30,
       imageUrl: '',
-      description: '',
-      rating: 4.5
+      description: ''
     });
   };
 
@@ -96,8 +113,7 @@ export function AdminBarbers() {
       phoneNumber: barber.phoneNumber || '',
       age: barber.age || 30,
       imageUrl: barber.imageUrl || '',
-      description: barber.description || '',
-      rating: barber.rating || 4.5
+      description: barber.description || ''
     });
     setIsAdding(false);
   };
@@ -197,8 +213,7 @@ export function AdminBarbers() {
         phoneNumber: '',
         age: 30,
         imageUrl: '',
-        description: '',
-        rating: 4.5
+        description: ''
       });
       setTimeout(() => setSuccess(null), 3000);
     } catch (err) {
@@ -221,8 +236,7 @@ export function AdminBarbers() {
       phoneNumber: '',
       age: 30,
       imageUrl: '',
-      description: '',
-      rating: 4.5
+      description: ''
     });
   };
 
@@ -356,18 +370,6 @@ export function AdminBarbers() {
                 onChange={(e) => setFormData({ ...formData, imageUrl: e.target.value })}
                 className="w-full px-3 py-2 border border-amber-300 rounded-md focus:outline-none focus:ring-2 focus:ring-amber-500"
                 placeholder="https://..."
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="block text-amber-900 font-medium">Rating</label>
-              <input
-                type="number"
-                step="0.1"
-                min="0"
-                max="5"
-                value={formData.rating}
-                onChange={(e) => setFormData({ ...formData, rating: parseFloat(e.target.value) || 4.5 })}
-                className="w-full px-3 py-2 border border-amber-300 rounded-md focus:outline-none focus:ring-2 focus:ring-amber-500"
               />
             </div>
             <div className="space-y-2 md:col-span-2">

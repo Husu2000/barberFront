@@ -6,6 +6,7 @@ import { StaffSection } from './components/StaffSection';
 import { ReviewsSection } from './components/ReviewsSection';
 import { BookingDialog } from './components/BookingDialog';
 import { FavoritesPanel } from './components/FavoritesPanel';
+import { CustomerAppointmentsPanel } from './components/CustomerAppointmentsPanel';
 import { Login } from './components/Login';
 import { AdminPanel } from './components/AdminPanel';
 import { BarberPanel } from './components/BarberPanel';
@@ -20,6 +21,7 @@ export default function App() {
   const [selectedBarber, setSelectedBarber] = useState(null);
   const [favorites, setFavorites] = useState([]);
   const [showFavorites, setShowFavorites] = useState(false);
+  const [showAppointments, setShowAppointments] = useState(false);
 
   const handleBookNow = (serviceId, barberId) => {
     if (serviceId) {
@@ -231,6 +233,8 @@ export default function App() {
         onToggleFavorites={() => setShowFavorites(!showFavorites)}
         favoritesCount={favorites.length}
         onLogout={handleLogout}
+        onShowAppointments={() => setShowAppointments(true)}
+        user={user}
       />
       <HeroSection onBookNow={() => handleBookNow()} />
       <ServicesSection 
@@ -259,6 +263,12 @@ export default function App() {
         favorites={favorites}
         onBook={handleBookNow}
         toggleFavorite={toggleFavorite}
+      />
+
+      <CustomerAppointmentsPanel 
+        show={showAppointments}
+        onClose={() => setShowAppointments(false)}
+        user={user}
       />
     </div>
   );

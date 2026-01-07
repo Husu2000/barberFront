@@ -1,6 +1,6 @@
-import { MapPin, Phone, Clock, Heart, LogOut } from 'lucide-react';
+import { MapPin, Phone, Clock, Heart, LogOut, Calendar } from 'lucide-react';
 
-export function Header({ onBookNow, onToggleFavorites, favoritesCount, onLogout }) {
+export function Header({ onBookNow, onToggleFavorites, favoritesCount, onLogout, onShowAppointments, user }) {
   return (
     <header className="border-b border-amber-200 sticky top-0 bg-white z-50 shadow-sm">
       <div className="container mx-auto px-4 py-4">
@@ -34,6 +34,16 @@ export function Header({ onBookNow, onToggleFavorites, favoritesCount, onLogout 
                 </span>
               )}
             </button>
+            {user && onShowAppointments && (
+              <button 
+                onClick={onShowAppointments} 
+                className="px-4 py-2 border border-amber-600 text-amber-900 hover:bg-amber-50 rounded-md transition-colors flex items-center gap-2"
+                title="View My Appointments"
+              >
+                <Calendar className="w-5 h-5" />
+                <span>My Appointments</span>
+              </button>
+            )}
             <button onClick={onBookNow} className="px-6 py-2 bg-amber-700 hover:bg-amber-800 text-white rounded-md transition-colors">
               Book Appointment
             </button>

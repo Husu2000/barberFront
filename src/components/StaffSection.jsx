@@ -38,24 +38,117 @@ export function StaffSection({ onBookBarber, toggleFavorite, isFavorite }) {
         }
       }
       
-      console.log('StaffSection - Barbers API Response:', response);
-      console.log('StaffSection - Extracted Barbers List:', barbersList);
-      console.log('StaffSection - Barbers Count:', barbersList.length);
+      if (import.meta.env.DEV) {
+        console.log('StaffSection - Barbers API Response:', response);
+        console.log('StaffSection - Extracted Barbers List:', barbersList);
+        console.log('StaffSection - Barbers Count:', barbersList.length);
+        if (barbersList.length > 0) {
+          console.log('StaffSection - First Barber Object:', JSON.stringify(barbersList[0], null, 2));
+          console.log('StaffSection - First Barber Keys:', Object.keys(barbersList[0]));
+          console.log('StaffSection - First Barber has imageUrl?', 'imageUrl' in barbersList[0]);
+          console.log('StaffSection - First Barber imageUrl value:', barbersList[0].imageUrl);
+          console.log('StaffSection - First Barber imageUrl type:', typeof barbersList[0].imageUrl);
+          if (barbersList[0].imageUrl) {
+            console.log('✅ imageUrl is now included in the response!', barbersList[0].imageUrl);
+          } else {
+            console.warn('⚠️ imageUrl is missing or empty in the response!');
+          }
+        }
+      }
       
       // Transform API data to match component format
       const transformedBarbers = barbersList.map((b, index) => {
-        // Check if imageUrl exists and is not null/empty/undefined
+        // Check for image URL in multiple possible field names
         const defaultImage = 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=400&fit=crop';
-        const hasImageUrl = b.imageUrl && 
-                           b.imageUrl !== null && 
-                           b.imageUrl !== undefined && 
-                           b.imageUrl.trim() !== '' &&
-                           b.imageUrl !== 'null' &&
-                           b.imageUrl !== 'undefined';
-        const barberImage = hasImageUrl ? b.imageUrl : defaultImage;
         
-        if (import.meta.env.DEV && b.imageUrl) {
-          console.log(`Barber ${b.firstName} ${b.lastName} - imageUrl:`, b.imageUrl, 'hasImageUrl:', hasImageUrl);
+        // Try different field names for image URL
+        let imageUrl = b.imageUrl || 
+                        b.ImageUrl || 
+                        b.image || 
+                        b.Image || 
+                        b.photoUrl || 
+                        b.PhotoUrl || 
+                        b.photo || 
+                        b.Photo ||
+                        b.avatar ||
+                        b.Avatar ||
+                        '';
+        
+        // Validate image URL - be more lenient
+        const hasImageUrl = imageUrl && 
+                           imageUrl !== null && 
+                           imageUrl !== undefined && 
+                           typeof imageUrl === 'string' &&
+                           imageUrl.trim() !== '' &&
+                           imageUrl !== 'null' &&
+                           imageUrl !== 'undefined';
+        
+        // Fix invalid URL format: if backend prepends base URL to data URI, extract the data URI
+        if (hasImageUrl) {
+          imageUrl = imageUrl.trim();
+          
+          // Check if it's an invalid format like "http://localhost:5232/data:image/..."
+          // This happens when backend incorrectly prepends base URL to a data URI
+          if (imageUrl.includes('data:image/') || imageUrl.includes('data:image%2F') || imageUrl.includes('/data:image/')) {
+            // Find the start of the data URI (look for 'data:' after a slash or at the start)
+            const dataUriIndex = imageUrl.indexOf('data:');
+            if (dataUriIndex > 0) {
+              // Extract everything from 'data:' onwards
+              imageUrl = imageUrl.substring(dataUriIndex);
+              if (import.meta.env.DEV) {
+                console.log(`✅ Fixed invalid data URI format for ${b.firstName} ${b.lastName} - extracted data URI`);
+              }
+            } else if (dataUriIndex === 0) {
+              // Already a proper data URI
+              if (import.meta.env.DEV) {
+                console.log(`✅ Valid data URI for ${b.firstName} ${b.lastName}`);
+              }
+            }
+          }
+          // If it's a data URI, use it directly
+          else if (imageUrl.startsWith('data:')) {
+            // Data URI - use as-is
+            // No changes needed
+          }
+          // If imageUrl is a relative path, convert it to absolute URL
+          else if (imageUrl.startsWith('/')) {
+            // Relative path - prepend backend URL
+            const backendUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5232';
+            imageUrl = `${backendUrl}${imageUrl}`;
+          } else if (!imageUrl.startsWith('http://') && !imageUrl.startsWith('https://')) {
+            // Relative path without leading slash - prepend backend URL with slash
+            const backendUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5232';
+            imageUrl = `${backendUrl}/${imageUrl}`;
+          }
+        }
+        
+        // Use the imageUrl if it exists, otherwise use default
+        const barberImage = hasImageUrl ? imageUrl : defaultImage;
+        
+        // Always log in development to debug
+        if (import.meta.env.DEV) {
+          console.log(`Barber ${b.firstName} ${b.lastName}:`, {
+            rawImageUrl: b.imageUrl,
+            foundImageUrl: imageUrl,
+            hasImageUrl: hasImageUrl,
+            barberImage: barberImage,
+            imageUrlType: typeof imageUrl,
+            imageUrlLength: imageUrl?.length,
+            allBarberFields: Object.keys(b),
+            imageRelatedFields: Object.keys(b).filter(k => 
+              k.toLowerCase().includes('image') || 
+              k.toLowerCase().includes('photo') || 
+              k.toLowerCase().includes('avatar') ||
+              k.toLowerCase().includes('url')
+            ),
+            fullBarberObject: b
+          });
+          
+          if (!hasImageUrl) {
+            console.warn(`⚠️ No valid imageUrl found for ${b.firstName} ${b.lastName}. Using default image.`);
+          } else {
+            console.log(`✅ Using imageUrl for ${b.firstName} ${b.lastName}:`, barberImage);
+          }
         }
         
         return {
@@ -65,7 +158,7 @@ export function StaffSection({ onBookBarber, toggleFavorite, isFavorite }) {
           rating: b.rating || 4.5,
           reviews: 0, // API doesn't provide reviews count
           image: barberImage,
-          imageUrl: b.imageUrl, // Store original imageUrl for error handling
+          imageUrl: imageUrl, // Store the found imageUrl (from any field name)
           experience: b.age ? `${b.age} years` : 'Experienced',
           available: true // Default to available
         };
@@ -154,8 +247,22 @@ export function StaffSection({ onBookBarber, toggleFavorite, isFavorite }) {
                   className="w-full h-full object-cover"
                   onError={(e) => {
                     // If image fails to load, use default image
-                    if (e.target.src !== 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=400&fit=crop') {
-                      e.target.src = 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=400&fit=crop';
+                    const defaultImg = 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=400&fit=crop';
+                    if (e.target.src !== defaultImg) {
+                      if (import.meta.env.DEV) {
+                        console.warn(`Image failed to load for ${barber.name}:`, {
+                          attemptedUrl: e.target.src,
+                          barberImage: barber.image,
+                          barberImageUrl: barber.imageUrl,
+                          fallingBackTo: defaultImg
+                        });
+                      }
+                      e.target.src = defaultImg;
+                    }
+                  }}
+                  onLoad={() => {
+                    if (import.meta.env.DEV) {
+                      console.log(`Image loaded successfully for ${barber.name}:`, barber.image);
                     }
                   }}
                 />

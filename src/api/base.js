@@ -306,14 +306,17 @@ class ApiClient {
     const requestHeaders = this.buildHeaders(headers);
     const requestBody = body ? JSON.stringify(body) : null;
     
-    // Debug logging
+    // Debug logging - detailed request information
     if (import.meta.env.DEV) {
-      console.log('API PUT Request:', {
-        method: 'PUT',
-        url,
-        headers: requestHeaders,
-        body: body
-      });
+      console.group('🔵 API PUT Request');
+      console.log('Method:', 'PUT');
+      console.log('URL:', url);
+      console.log('Full URL:', this.baseURL ? new URL(path, this.baseURL).toString() : url);
+      console.log('Headers:', requestHeaders);
+      console.log('Request Body (object):', body);
+      console.log('Request Body (JSON string):', requestBody);
+      console.log('Request Body (formatted):', JSON.stringify(body, null, 2));
+      console.groupEnd();
     }
     
     const response = await fetch(url, {
